@@ -1,0 +1,14 @@
+# FTP 客户端 — 依赖列表
+# 所有依赖均为 Python 3.x 标准库，无需额外 pip install
+#
+# 使用的标准库:
+#   socket     — TCP 网络通信
+#   tkinter    — 图形用户界面
+#   sqlite3    — 数据库操作
+#   threading  — 多线程处理
+#   queue      — 线程安全消息队列
+#   os, sys    — 系统操作
+#   re         — 正则表达式（FTP 响应解析）
+#   datetime   — 日期时间处理
+#   pathlib    — 路径操作
+#   time       — 时间相关
