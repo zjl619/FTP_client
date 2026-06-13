@@ -30,6 +30,7 @@ class FTPClient:
         self._timeout = 30                    # socket 超时（秒）
         self._host = ''
         self._port = 21
+        self.encoding = 'utf-8'
 
     # ==================== 日志回调 ====================
 
@@ -56,13 +57,21 @@ class FTPClient:
         return self._port
 
     # ==================== 底层通信 ====================
-
+    '''
     def _send_cmd(self, cmd: str):
         """通过控制连接发送 FTP 命令（CRLF 结尾）"""
         data = (cmd + '\r\n').encode('utf-8')
         self._log(cmd, '>>')
         self._control_sock.sendall(data)
+    '''
+    def _send_cmd(self, cmd: str):
+        """通过控制连接发送 FTP 命令（CRLF 结尾）"""
+        # 修改下行：将 'utf-8' 替换为 self.encoding
+        data = (cmd + '\r\n').encode(self.encoding)
+        self._log(cmd, '>>')
+        self._control_sock.sendall(data)
 
+    '''
     def _read_line(self) -> str:
         """从控制连接读取一行"""
         data = b''
@@ -72,6 +81,17 @@ class FTPClient:
                 raise FTPError("控制连接已关闭")
             data += chunk
         return data.decode('utf-8', errors='replace').strip()
+    '''
+    def _read_line(self) -> str:
+        """从控制连接读取一行"""
+        data = b''
+        while not data.endswith(b'\n'):
+            chunk = self._control_sock.recv(1)
+            if not chunk:
+                raise FTPError("控制连接已关闭")
+            data += chunk
+        # 修改下行：将 'utf-8' 替换为 self.encoding
+        return data.decode(self.encoding, errors='replace').strip()
 
     def _get_response(self) -> str:
         """
@@ -186,9 +206,21 @@ class FTPClient:
         if not match:
             raise FTPError(f"无法解析 PASV 响应: {resp}")
 
+        '''
         nums = [int(x) for x in match.groups()]
         host = f'{nums[0]}.{nums[1]}.{nums[2]}.{nums[3]}'
         port = nums[4] * 256 + nums[5]
+
+        self._log(f'PASV → 数据通道: {host}:{port}')
+        return host, port
+        '''
+        nums = [int(x) for x in match.groups()]
+        host = f'{nums[0]}.{nums[1]}.{nums[2]}.{nums[3]}'
+        port = nums[4] * 256 + nums[5]
+
+        # 核心修复：兼容服务器返回 0.0.0.0 的特殊情况
+        if host == '0.0.0.0':
+            host = self.host  # 回退使用控制连接的真实 IP
 
         self._log(f'PASV → 数据通道: {host}:{port}')
         return host, port
@@ -262,7 +294,8 @@ class FTPClient:
                 raise FTPError(f"LIST 失败: {resp_final}")
 
             # 解析目录列表
-            items = self._parse_list_output(data.decode('utf-8', errors='replace'))
+            #items = self._parse_list_output(data.decode('utf-8', errors='replace'))
+            items = self._parse_list_output(data.decode(self.encoding, errors='replace'))
             self._log(f'获取到 {len(items)} 个项目')
             return items
 

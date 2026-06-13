@@ -886,6 +886,11 @@ class FTPClientApp:
         pass_entry = ttk.Entry(conn_frame, textvariable=self._pass_var, show='*', width=14)
         pass_entry.pack(side=tk.LEFT, padx=(2, 6))
 
+        ttk.Label(conn_frame, text='编码:').pack(side=tk.LEFT)
+        self._encoding_var = tk.StringVar(value='utf-8')
+        encoding_cb = ttk.Combobox(conn_frame, textvariable=self._encoding_var, values=['utf-8', 'gbk'], width=6, state='readonly')
+        encoding_cb.pack(side=tk.LEFT, padx=(2, 6))
+
         self._conn_btn = ttk.Button(conn_frame, text='🔗 连接', command=self._toggle_connection)
         self._conn_btn.pack(side=tk.LEFT, padx=2)
 
@@ -1022,6 +1027,8 @@ class FTPClientApp:
         port_str = self._port_var.get().strip()
         username = self._user_var.get().strip()
         password = self._pass_var.get()
+
+        self.ftp.encoding = self._encoding_var.get()
 
         if not host:
             messagebox.showwarning('输入错误', '请输入 FTP 服务器地址')
